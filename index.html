@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zeiterfassung">
+<meta name="description" content="Zeiterfassung 2026 – NRW Feiertage, Einsatzorte, Aufgaben">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Zeiterfassung 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2333;
+    --border: #2a3050;
+    --accent: #4f8ef7;
+    --accent2: #38d9a9;
+    --warn: #ff6b6b;
+    --holiday: #f7b731;
+    --weekend: #2a3050;
+    --text: #e8eaf0;
+    --text2: #8892aa;
+    --text3: #5a647a;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    background: #0f1117 !important;
+    /* iOS Safari: verhindert weißen Blitz beim Scrollen */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: #0f1117 !important;
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    padding: 0;
+    /* iOS: verhindert Bounce-Scrolling Probleme */
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: none;
+  }
+
+  /* ─── HEADER ─── */
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    /* iOS: safe area oben */
+    padding-top: max(16px, env(safe-area-inset-top, 16px));
+  }
+  .app-title {
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: .05em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .app-title span { color: var(--text2); font-weight: 400; }
+  .year-badge {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: .85rem;
+    font-weight: 400;
+    padding: 2px 8px;
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+    letter-spacing: .05em;
+  }
+  .year-badge:hover { border-color: var(--accent); color: var(--accent); }
+
+  .header-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .info-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: .8rem;
+    color: var(--text2);
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+    white-space: nowrap;
+  }
+  .info-badge:hover, .info-badge.active {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .info-badge.filled { color: var(--accent2); border-color: var(--accent2); }
+  .badge-edit {
+    font-size: .65rem;
+    opacity: .5;
+    margin-left: 4px;
+    transition: opacity .2s;
+  }
+  .info-badge:hover .badge-edit { opacity: 1; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    /* iOS Safari Fix: top/left/right/bottom statt inset */
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    /* iOS: verhindert Scroll-Through */
+    -webkit-overflow-scrolling: touch;
+    overflow-y: auto;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    min-width: 320px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 24px 60px #0008;
+  }
+  .modal h3 {
+    font-size: 1rem;
+    font-family: var(--mono);
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+  .modal label {
+    display: block;
+    font-size: .78rem;
+    color: var(--text2);
+    margin-bottom: 6px;
+    margin-top: 14px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .modal input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: .9rem;
+    color: var(--text);
+    font-family: var(--sans);
+    outline: none;
+    transition: border-color .2s;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    justify-content: flex-end;
+  }
+  .btn {
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: none;
+    font-size: .85rem;
+    font-family: var(--sans);
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s, transform .1s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .btn:hover { opacity: .88; }
+
+  /* ─── MAIN ─── */
+  .main { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+
+  /* ─── MONTH SELECTOR ─── */
+  .month-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .month-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: .82rem;
+    font-family: var(--mono);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+  }
+  .month-btn:hover { border-color: var(--accent); color: var(--text); }
+  .month-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .month-btn .dot {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    display: none;
+  }
+  .month-btn.has-data .dot { display: block; }
+
+  /* ─── TABLE ─── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .table-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .table-head-title {
+    font-family: var(--mono);
+    font-size: .9rem;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .table-head-meta {
+    font-size: .78rem;
+    color: var(--text2);
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .table-head-meta span { display: flex; align-items: center; gap: 6px; }
+  .dot-legend {
+    width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .83rem;
+  }
+  thead th {
+    padding: 10px 8px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  thead th:first-child { text-align: left; padding-left: 16px; width: 110px; }
+  thead th:nth-child(2) { text-align: left; width: 90px; }
+
+  tbody tr {
+    border-bottom: 1px solid #1e2333;
+    transition: background .15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #1e2333; }
+  tbody tr.weekend { background: var(--weekend); opacity: .7; }
+  tbody tr.holiday { background: #2a2400; }
+  tbody tr.holiday td:first-child { color: var(--holiday); }
+
+  tbody td {
+    padding: 6px 8px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  tbody td:first-child {
+    text-align: left;
+    padding-left: 16px;
+    font-family: var(--mono);
+    font-size: .8rem;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  tbody td:nth-child(2) {
+    text-align: left;
+    font-size: .75rem;
+    color: var(--text2);
+    padding-right: 0;
+    white-space: nowrap;
+  }
+  .holiday-label {
+    font-size: .68rem;
+    color: var(--holiday);
+    font-style: italic;
+  }
+
+  /* ─── INPUTS ─── */
+  .time-input {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 3px 5px;
+    font-size: .82rem;
+    font-family: var(--mono);
+    color: var(--text);
+    text-align: center;
+    width: 70px;
+    outline: none;
+    transition: border-color .2s, background .2s;
+  }
+  .time-input:focus {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+  .time-input:hover {
+    border-color: var(--border);
+  }
+  .time-input.filled { color: var(--accent2); }
+  .time-input[readonly] {
+    color: var(--text3);
+    cursor: default;
+  }
+
+  .hours-display {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--accent2);
+    font-weight: 600;
+  }
+  .hours-display.zero { color: var(--text3); }
+
+  /* ─── SUMMARY ─── */
+  .summary-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1px;
+    border-top: 1px solid var(--border);
+    background: var(--border);
+  }
+  .summary-item {
+    background: var(--surface2);
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .summary-label {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+  .summary-value {
+    font-size: 1.3rem;
+    font-family: var(--mono);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .summary-value.accent { color: var(--accent2); }
+  .summary-value.warn { color: var(--warn); }
+
+  /* ─── PRINT ─── */
+  .print-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: .8rem;
+    font-family: var(--mono);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .print-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text3);
+    font-size: .9rem;
+    font-family: var(--mono);
+  }
+  .empty-state big {
+    display: block;
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+  }
+
+  /* ─── EZ MULTI ENTRY ─── */
+  .ez-cell { vertical-align: top !important; }
+  .ez-entry {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 3px;
+  }
+  .ez-ort-input {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: .76rem;
+    font-family: var(--sans);
+    color: var(--text2);
+    width: 110px;
+    outline: none;
+    transition: border-color .2s, background .2s;
+    flex-shrink: 0;
+  }
+  .ez-ort-input:hover  { border-color: var(--border); }
+  .ez-ort-input:focus  { border-color: var(--accent); background: var(--surface2); color: var(--text); }
+  .ez-ort-input.filled { color: var(--accent2); }
+  .ez-aufgabe-group { display: flex; gap: 2px; }
+  .ez-ab-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 2px 5px;
+    font-size: .65rem;
+    font-family: var(--mono);
+    color: var(--text3);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .ez-ab-btn:hover { border-color: var(--text2); color: var(--text2); }
+  .ez-ab-btn.ab-neu  { background: #1a3a5c; border-color: var(--accent);  color: var(--accent);  font-weight: 600; }
+  .ez-ab-btn.ab-fein { background: #1a3a2a; border-color: var(--accent2); color: var(--accent2); font-weight: 600; }
+  .ez-ab-btn.ab-rep  { background: #3a1a1a; border-color: var(--warn);    color: var(--warn);    font-weight: 600; }
+  .ez-remove-btn {
+    background: transparent; border: none;
+    color: var(--text3); cursor: pointer;
+    font-size: .8rem; padding: 0 2px;
+    line-height: 1; transition: color .15s; flex-shrink: 0;
+  }
+  .ez-remove-btn:hover { color: var(--warn); }
+  .ez-add-btn {
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    color: var(--text3);
+    font-size: .68rem;
+    font-family: var(--mono);
+    cursor: pointer;
+    padding: 2px 8px;
+    transition: all .15s;
+    margin-top: 2px;
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .ez-add-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .submit-btn {
+    background: var(--accent2);
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: .8rem;
+    font-family: var(--mono);
+    color: #0f1117;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .submit-btn:hover { opacity: .85; }
+
+  .whatsapp-btn {
+    background: #25d366;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: .8rem;
+    font-family: var(--mono);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .whatsapp-btn:hover { opacity: .85; }
+
+  .install-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: .8rem;
+    font-family: var(--mono);
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+    transition: opacity .2s;
+    animation: pulse-install 2s infinite;
+  }
+  .install-btn:hover { opacity: .85; }
+  @keyframes pulse-install {
+    0%,100% { box-shadow: 0 0 0 0 rgba(79,142,247,.4); }
+    50%      { box-shadow: 0 0 0 7px rgba(79,142,247,0); }
+  }
+
+  .reset-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: .8rem;
+    font-family: var(--mono);
+    color: var(--text3);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .reset-btn:hover { border-color: var(--warn); color: var(--warn); }
+
+  /* ─── FILL ALL / PRINT ─── */
+  .fill-all-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 12px;
+    font-size: .75rem;
+    font-family: var(--mono);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .fill-all-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ═══════════════════════════════════════════
+     MOBILES LAYOUT – Karten-Ansicht
+  ═══════════════════════════════════════════ */
+  @media (max-width: 768px) {
+
+    /* ── Body-Padding für Bottom-Bar ── */
+    body {
+      padding-bottom: calc(72px + env(safe-area-inset-bottom, 16px));
+    }
+    /* iOS: header safe area */
+    .app-header {
+      padding-top: max(10px, env(safe-area-inset-top, 10px));
+    }
+
+    /* ── Header: kompakt, zweizeilig ── */
+    .app-header {
+      padding: 10px 14px 8px;
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .app-title {
+      font-size: .82rem;
+      justify-content: flex-start;
+    }
+    .header-controls {
+      gap: 6px;
+      width: 100%;
+      display: flex;
+      flex-wrap: nowrap;
+    }
+    /* Aktions-Buttons im Header verstecken – kommen in Bottom-Bar */
+    .submit-btn, .whatsapp-btn, .reset-btn, .install-btn, .print-btn {
+      display: none !important;
+    }
+    .info-badge {
+      font-size: .72rem;
+      padding: 8px 6px;
+      flex: 1;
+      text-align: center;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .info-badge span:not(.badge-edit) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 70px;
+    }
+
+    /* iOS: verhindert Auto-Zoom beim Tippen in Inputs */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .time-input, .ez-ort-input {
+      font-size: 16px !important;
+    }
+    .main { padding: 10px 10px 8px; }
+    .month-nav {
+      gap: 5px;
+      margin-bottom: 14px;
+      /* horizontales Scrollen falls viele Monate */
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .month-nav::-webkit-scrollbar { display: none; }
+    .month-btn {
+      font-size: .74rem;
+      padding: 7px 12px;
+      flex-shrink: 0;
+      min-height: 34px;
+    }
+
+    /* ── Tabellenkopf ── */
+    .table-head { padding: 10px 14px; flex-direction: column; gap: 8px; }
+    .fill-all-btn {
+      font-size: .74rem;
+      padding: 8px 12px;
+      width: 100%;
+      min-height: 38px;
+    }
+    table thead { display: none; }
+    table, tbody { display: block; width: 100%; }
+
+    /* ── Karte pro Tag ── */
+    tbody tr {
+      display: block;
+      padding: 12px 14px;
+      border-bottom: 3px solid var(--bg);
+      background: var(--surface);
+      margin-bottom: 0;
+      border-radius: 0;
+      position: relative;
+    }
+    tbody tr.weekend {
+      background: #12151e;
+      opacity: .75;
+    }
+    tbody tr.holiday { background: #1a1500; }
+
+    /* ── Alle td als Flex-Zeile ── */
+    tbody td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid #1e2333;
+      text-align: left;
+      font-size: .84rem;
+      min-height: 36px;
+    }
+    tbody td:last-child { border-bottom: none; }
+
+    /* Label vor jedem Feld */
+    tbody td::before {
+      content: attr(data-label);
+      font-size: .68rem;
+      font-family: var(--mono);
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      min-width: 72px;
+      flex-shrink: 0;
+    }
+
+    /* ── Datum-Zeile: prominent als Karten-Header ── */
+    tbody td:nth-child(1) {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: .92rem;
+      color: var(--text);
+      border-bottom: none;
+      padding-bottom: 0;
+      min-height: unset;
+    }
+    tbody td:nth-child(2) {
+      justify-content: flex-start;
+      gap: 10px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 2px;
+      min-height: unset;
+      font-size: .8rem;
+      color: var(--text2);
+    }
+    tbody td:nth-child(1)::before { display: none; }
+    tbody td:nth-child(2)::before { display: none; }
+
+    /* ── Inputs: angenehme Touch-Größe ── */
+    .time-input {
+      width: 110px;
+      font-size: .86rem;
+      text-align: left;
+      padding: 6px 8px;
+      min-height: 34px;
+    }
+    .time-input[type="number"] { width: 80px; }
+
+    /* ── Ist-Zeit ── */
+    .hours-display { font-size: .92rem; }
+
+    /* ── Einsatzort-Bereich ── */
+    tbody td.ez-cell {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: unset;
+      padding: 8px 0;
+    }
+    tbody td.ez-cell::before {
+      content: '📍 Einsatzort & Aufgabe';
+      font-size: .68rem;
+      font-family: var(--mono);
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 2px;
+    }
+    .ez-entry { flex-wrap: wrap; gap: 5px; width: 100%; }
+    .ez-ort-input {
+      width: calc(100% - 100px);
+      min-width: 120px;
+      font-size: .8rem;
+      padding: 5px 8px;
+      min-height: 32px;
+    }
+    .ez-ab-btn { font-size: .68rem; padding: 5px 9px; min-height: 30px; }
+    .ez-add-btn { font-size: .7rem; padding: 5px 10px; min-height: 30px; }
+
+    /* ── Checkboxen größer ── */
+    tbody td input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    /* ── Notiz Feld ── */
+    tbody td:nth-child(10) input[type="text"] {
+      width: 100%;
+      flex: 1;
+      font-size: .82rem;
+      padding: 5px 8px;
+      min-height: 32px;
+    }
+
+    /* ── Zusammenfassung ── */
+    .summary-bar { grid-template-columns: repeat(2, 1fr); }
+    .summary-item { padding: 12px 14px; }
+    .summary-value { font-size: 1.2rem; }
+    .summary-label { font-size: .66rem; }
+
+    /* ── Modal ── */
+    .modal {
+      padding: 22px 18px;
+      min-width: unset;
+      width: calc(100vw - 32px);
+      border-radius: 16px;
+    }
+    .modal-overlay {
+      padding: 16px;
+      align-items: flex-end; /* Modal von unten */
+    }
+    .modal-overlay .modal {
+      margin-bottom: env(safe-area-inset-bottom, 0);
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      width: 100%;
+    }
+    .btn { min-height: 42px; font-size: .88rem; }
+
+    /* ── BOTTOM ACTION BAR ── */
+    .mobile-bottom-bar {
+      display: flex !important;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      /* iOS safe area */
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 16px));
+      gap: 6px;
+      z-index: 90;
+      align-items: stretch;
+      /* iOS: verhindert Transparenz-Bug */
+      -webkit-backdrop-filter: none;
+    }
+    .mobile-bottom-bar button {
+      flex: 1;
+      border-radius: 10px;
+      border: none;
+      font-size: .74rem;
+      font-family: var(--mono);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 9px 4px;
+      min-height: 44px;
+      transition: opacity .2s, transform .1s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1.2;
+    }
+    .mobile-bottom-bar button:active { transform: scale(.95); }
+    .mobile-bottom-bar .mbb-submit {
+      background: var(--accent2);
+      color: #0f1117;
+    }
+    .mobile-bottom-bar .mbb-wa {
+      background: #1a3d27;
+      color: #25d366;
+      border: 1px solid #25d366;
+    }
+    .mobile-bottom-bar .mbb-reset {
+      background: var(--surface2);
+      color: var(--text3);
+      border: 1px solid var(--border);
+      flex: 0 0 44px;
+    }
+    .mobile-bottom-bar .mbb-install {
+      background: var(--accent);
+      color: #fff;
+      flex: 0 0 44px;
+    }
+  }
+
+  /* Auf Desktop immer versteckt */
+  .mobile-bottom-bar { display: none; }
+
+  @media (max-width: 400px) {
+    .app-title span { display: none; }
+    .time-input { width: 95px; }
+    .month-btn { font-size: .68rem; padding: 6px 10px; }
+    .info-badge { font-size: .7rem; padding: 7px 8px; }
+  }
+
+
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 10mm 8mm;
+    }
+    .app-header, .month-nav, .print-btn, .reset-btn, .ez-add-btn, .ez-remove-btn { display: none !important; }
+    html, body { width: 297mm; background: #fff; color: #000; font-size: 8pt; }
+    .main { padding: 0; max-width: 100%; }
+    .table-wrap { border: 1px solid #bbb; border-radius: 0; page-break-inside: avoid; }
+    .table-head { background: #f0f0f0 !important; border-bottom: 1px solid #bbb; padding: 6px 10px; }
+    .table-head-title { font-size: 10pt; color: #000; }
+    .table-head-meta span { color: #555; font-size: 7pt; }
+    .summary-bar { background: #e8e8e8; }
+    .summary-item { background: #fff; padding: 6px 10px; }
+    .summary-label { color: #555; font-size: 6.5pt; }
+    .summary-value { font-size: 10pt; color: #000; }
+    table { font-size: 7.5pt; width: 100%; }
+    thead th { background: #ececec !important; color: #333; padding: 5px 4px; border-bottom: 1px solid #bbb; }
+    tbody td { padding: 3px 4px; border-bottom: 1px solid #eee; }
+    tbody tr.weekend { background: #f5f5f5 !important; opacity: 1; }
+    tbody tr.holiday { background: #fffbe6 !important; }
+    .time-input { border: none; background: transparent; color: #000; width: auto; font-size: 7.5pt; }
+    .hours-display { color: #000; font-size: 7.5pt; }
+    .holiday-label { color: #b8860b; font-size: 6pt; }
+    .ez-ort-input { border: none; background: transparent; color: #000; font-size: 7pt; width: auto; }
+    .ez-ab-btn { border: 1px solid #aaa; background: #fff; color: #000; font-size: 6.5pt; padding: 1px 4px; }
+    .ez-ab-btn.ab-neu  { background: #ddeeff; font-weight: bold; border-color: #4488cc; }
+    .ez-ab-btn.ab-fein { background: #ddffee; font-weight: bold; border-color: #44aa77; }
+    .ez-ab-btn.ab-rep  { background: #ffdddd; font-weight: bold; border-color: #cc4444; }
+    .fill-all-btn { display: none !important; }
+    input[type="checkbox"] { width: 12px; height: 12px; }
+  } /* end @media print */
+  /* ─── INSTALL BANNER ─── */
+  #installBanner {
+    position: fixed;
+    bottom: 70px; left: 10px; right: 10px;
+    z-index: 95;
+    animation: slideUp .35s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  .install-banner-inner {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 32px rgba(79,142,247,.25);
+  }
+  .install-banner-icon { font-size: 1.6rem; flex-shrink: 0; }
+  .install-banner-text { flex: 1; line-height: 1.3; }
+  .install-banner-text strong { display: block; font-size: .88rem; color: var(--text); }
+  .install-banner-text small  { font-size: .72rem; color: var(--text2); }
+  .install-banner-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: .8rem;
+    font-weight: 700;
+    font-family: var(--mono);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .install-banner-close {
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 4px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  /* ─── INSTALL MODAL ─── */
+  .install-section {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 14px;
+  }
+  .install-os-title {
+    font-family: var(--mono);
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .install-steps { display: flex; flex-direction: column; gap: 8px; }
+  .install-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: .82rem;
+    color: var(--text2);
+    line-height: 1.4;
+  }
+  .step-num {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .7rem;
+    font-weight: 700;
+    font-family: var(--mono);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .ios-share-hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: .78rem;
+    color: var(--text2);
+    border: 1px dashed var(--border);
+  }
+
+  /* ─── BOTTOM BAR install button ─── */
+  .mbb-install-show {
+    background: var(--accent);
+    color: #fff;
+    animation: pulse-install 2s infinite;
+  }
+  @keyframes pulse-install {
+    0%,100% { box-shadow: 0 0 0 0 rgba(79,142,247,.4); }
+    50%      { box-shadow: 0 0 0 6px rgba(79,142,247,0); }
+  }
+
+  /* Desktop install button (header) */
+  .install-btn { animation: pulse-install 2s infinite; }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-title">
+    ⏱ ZEITERFASSUNG
+  </div>
+  <div class="header-controls">
+    <button class="info-badge" id="btnMitarbeiter" onclick="openModal('mitarbeiter')" title="Name ändern">
+      👤 <span id="labelMitarbeiter">Mitarbeiter</span> <span class="badge-edit">✏</span>
+    </button>
+    <button class="info-badge" id="btnEinsatzort" onclick="openModal('einsatzort')" title="Einsatzort ändern">
+      📍 <span id="labelEinsatzort">Einsatzort</span> <span class="badge-edit">✏</span>
+    </button>
+    <button class="info-badge" id="btnJahr" onclick="openModal('jahr')" title="Jahr ändern">
+      📅 <span id="labelJahr">2026</span> <span class="badge-edit">✏</span>
+    </button>
+    <button class="print-btn" onclick="window.print()">🖨 Drucken</button>
+    <button class="submit-btn" onclick="openSubmitModal()">📧 Einreichen</button>
+    <button class="whatsapp-btn" onclick="openWhatsappModal()">💬 WhatsApp</button>
+    <button class="reset-btn" onclick="openResetConfirm()">🗑 Zurücksetzen</button>
+    <button class="install-btn" id="installBtn" onclick="installApp()" style="display:none;">
+      📲 App installieren
+    </button>
+  </div>
+</header>
+
+<!-- DATALIST for Einsatzort suggestions -->
+<datalist id="einsatzort-list"></datalist>
+
+<!-- RESET CONFIRM MODAL -->
+<div class="modal-overlay" id="resetOverlay">
+  <div class="modal" style="max-width:380px;">
+    <h3 style="color:var(--warn);">⚠ Alle Daten löschen?</h3>
+    <p style="color:var(--text2);font-size:.85rem;margin-top:10px;line-height:1.6;">
+      Alle eingetragenen Zeiten, Einsatzorte, Aufgaben sowie Mitarbeiter- und Einsatzortname werden <strong style="color:var(--text);">unwiderruflich gelöscht</strong>.
+    </p>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+      <label style="display:flex;align-items:center;gap:6px;margin-top:12px;font-size:.8rem;color:var(--text2);cursor:pointer;">
+        <input type="checkbox" id="resetOnlyMonth" style="accent-color:var(--accent);width:14px;height:14px;">
+        Nur aktuellen Monat löschen
+      </label>
+    </div>
+    <div class="modal-actions" style="margin-top:18px;">
+      <button class="btn btn-secondary" onclick="closeResetConfirm()">Abbrechen</button>
+      <button class="btn" style="background:var(--warn);color:#fff;" onclick="doReset()">Alles löschen</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Daten eingeben</h3>
+    <p id="modalHint" style="font-size:.78rem;color:var(--text2);margin-top:6px;line-height:1.5;"></p>
+    <label id="modalLabel1">Name</label>
+    <input type="text" id="modalInput1" placeholder="" autocomplete="name">
+    <label id="modalLabel2" style="display:none">Einsatzort</label>
+    <input type="text" id="modalInput2" placeholder="" style="display:none">
+    <div class="modal-actions" style="justify-content:space-between;align-items:center;">
+      <button class="btn" id="modalClearBtn" style="background:transparent;border:none;color:var(--text3);font-size:.78rem;padding:0;font-weight:400;" onclick="clearModalInput()">✕ Löschen</button>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
+        <button class="btn btn-primary" onclick="saveModal()">Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUBMIT MODAL -->
+<div class="modal-overlay" id="submitOverlay">
+  <div class="modal" style="max-width:420px;">
+    <h3 style="color:var(--accent2);">📧 Monat einreichen</h3>
+    <p style="color:var(--text2);font-size:.82rem;margin-top:10px;line-height:1.6;">
+      Die Zeiterfassung wird als E-Mail an<br>
+      <strong style="color:var(--text);"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="147f7b7a60757f60547178717f60667b756166757a7d607d673a7071">[email&#160;protected]</a></strong> gesendet.
+    </p>
+    <label style="display:block;font-size:.75rem;color:var(--text2);margin-top:16px;text-transform:uppercase;letter-spacing:.08em;">Monat auswählen</label>
+    <select id="submitMonthSelect" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:.88rem;font-family:var(--sans);outline:none;margin-top:6px;cursor:pointer;">
+    </select>
+    <label style="display:block;font-size:.75rem;color:var(--text2);margin-top:14px;text-transform:uppercase;letter-spacing:.08em;">Nachricht (optional)</label>
+    <textarea id="submitNote" rows="3" placeholder="z.B. Bitte um Bestätigung..." style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:.85rem;font-family:var(--sans);outline:none;resize:vertical;margin-top:6px;"></textarea>
+    <div class="modal-actions" style="margin-top:18px;">
+      <button class="btn btn-secondary" onclick="closeSubmitModal()">Abbrechen</button>
+      <button class="btn" style="background:var(--accent2);color:#111;font-weight:700;" onclick="doSubmit()">📧 E-Mail öffnen</button>
+    </div>
+  </div>
+</div>
+
+<!-- WHATSAPP MODAL -->
+<div class="modal-overlay" id="whatsappOverlay">
+  <div class="modal" style="max-width:420px;">
+    <h3 style="color:#25d366;">💬 WhatsApp einreichen</h3>
+    <p style="color:var(--text2);font-size:.82rem;margin-top:10px;line-height:1.6;">
+      Die Zeiterfassung wird als WhatsApp-Nachricht an<br>
+      <strong style="color:var(--text);">+49 157 30866363</strong> gesendet.
+    </p>
+    <label style="display:block;font-size:.75rem;color:var(--text2);margin-top:16px;text-transform:uppercase;letter-spacing:.08em;">Monat auswählen</label>
+    <select id="waMonthSelect" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:.88rem;font-family:var(--sans);outline:none;margin-top:6px;cursor:pointer;"></select>
+    <label style="display:block;font-size:.75rem;color:var(--text2);margin-top:14px;text-transform:uppercase;letter-spacing:.08em;">Nachricht (optional)</label>
+    <textarea id="waNote" rows="2" placeholder="z.B. Bitte um Bestätigung..." style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:.85rem;font-family:var(--sans);outline:none;resize:vertical;margin-top:6px;"></textarea>
+    <div class="modal-actions" style="margin-top:18px;">
+      <button class="btn btn-secondary" onclick="closeWhatsappModal()">Abbrechen</button>
+      <button class="btn" style="background:#25d366;color:#fff;font-weight:700;" onclick="doWhatsapp()">💬 WhatsApp öffnen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM ACTION BAR -->
+<div class="mobile-bottom-bar" id="mobileBottomBar">
+  <button class="mbb-submit" onclick="openSubmitModal()">📧<span>Einreichen</span></button>
+  <button class="mbb-wa" onclick="openWhatsappModal()">💬<span>WhatsApp</span></button>
+  <button class="mbb-install-show" id="installBtnMobile" onclick="openInstallModal()" style="display:none;">📲<span>Installieren</span></button>
+  <button class="mbb-reset" onclick="openResetConfirm()" title="Zurücksetzen">🗑</button>
+</div>
+
+<!-- INSTALL BANNER (erscheint automatisch beim ersten Besuch) -->
+<div id="installBanner" style="display:none;">
+  <div class="install-banner-inner">
+    <span class="install-banner-icon">📲</span>
+    <div class="install-banner-text">
+      <strong>Als App installieren</strong>
+      <small>Direkt vom Homescreen öffnen</small>
+    </div>
+    <button class="install-banner-btn" onclick="handleInstallBannerClick()">Installieren</button>
+    <button class="install-banner-close" onclick="dismissInstallBanner()">✕</button>
+  </div>
+</div>
+
+<!-- INSTALL MODAL -->
+<div class="modal-overlay" id="installOverlay">
+  <div class="modal" style="max-width:440px;">
+    <h3 style="color:var(--accent);">📲 App installieren</h3>
+    <p style="color:var(--text2);font-size:.82rem;margin-top:8px;line-height:1.6;">
+      Installiere die Zeiterfassung direkt auf deinem Gerät – kein App Store nötig.
+    </p>
+
+    <!-- Android / Chrome -->
+    <div class="install-section" id="installAndroid">
+      <div class="install-os-title">🤖 Android (Chrome)</div>
+      <div class="install-steps">
+        <div class="install-step"><span class="step-num">1</span>Tippe unten auf <strong>„Installieren"</strong></div>
+        <div class="install-step"><span class="step-num">2</span>Im Dialog auf <strong>„Installieren"</strong> bestätigen</div>
+        <div class="install-step"><span class="step-num">3</span>App erscheint auf dem Homescreen ✅</div>
+      </div>
+      <button class="btn btn-primary" id="installBtnAndroid" onclick="installApp()" style="width:100%;margin-top:12px;min-height:44px;font-size:.9rem;display:none;">
+        📲 Jetzt installieren
+      </button>
+      <p id="installAndroidFallback" style="display:none;font-size:.78rem;color:var(--text3);margin-top:8px;line-height:1.5;">
+        Tippe im Chrome-Menü (⋮) auf <strong style="color:var(--text2);">„App installieren"</strong> oder <strong style="color:var(--text2);">„Zum Startbildschirm hinzufügen"</strong>.
+      </p>
+    </div>
+
+    <!-- iOS Safari -->
+    <div class="install-section" id="installIOS" style="margin-top:16px;">
+      <div class="install-os-title">🍎 iPhone / iPad (Safari)</div>
+      <div class="install-steps">
+        <div class="install-step"><span class="step-num">1</span>Tippe auf das <strong>Teilen-Symbol</strong> <span style="font-size:1.1em;">⬆</span> unten in Safari</div>
+        <div class="install-step"><span class="step-num">2</span>Scrolle und wähle <strong>„Zum Home-Bildschirm"</strong></div>
+        <div class="install-step"><span class="step-num">3</span>Oben rechts auf <strong>„Hinzufügen"</strong> tippen ✅</div>
+      </div>
+      <div class="ios-share-hint">
+        <span style="font-size:1.4rem;">⬆</span>
+        <span>Teilen-Button in der Safari-Leiste unten</span>
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:20px;">
+      <button class="btn btn-secondary" onclick="closeInstallModal()">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="month-nav" id="monthNav"></div>
+  <div id="tableContainer">
+    <div class="empty-state">
+      <big>📅</big>
+      Monat auswählen um die Zeiterfassung zu beginnen
+    </div>
+  </div>
+</main>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ─── iOS-SICHERER STORAGE ────────────────────────────────────────────────────
+// iOS Safari blockiert localStorage bei lokalen Dateien (file://)
+const store = (() => {
+  const mem = {};
+  try {
+    store.set('_test', '1');
+    store.remove('_test');
+    return {
+      get: k => store.get(k),
+      set: (k, v) => store.set(k, v),
+      remove: k => store.remove(k),
+    };
+  } catch(e) {
+    // Fallback: In-Memory (Daten nicht persistent, aber App läuft)
+    return {
+      get: k => mem[k] ?? null,
+      set: (k, v) => { mem[k] = String(v); },
+      remove: k => { delete mem[k]; },
+    };
+  }
+})();
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const state = {
+  mitarbeiter: store.get('zt_mitarbeiter') || '',
+  einsatzort:  store.get('zt_einsatzort') || '',
+  jahr:        parseInt(store.get('zt_jahr') || '') || new Date().getFullYear(),
+  activeMonth: null,
+  data: JSON.parse(store.get('zt_data') || '{}'),
+  modalMode: null
+};
+
+// ─── FEIERTAGE NRW (dynamisch berechnet) ──────────────────────────────────────
+function calcOstern(year) {
+  // Gauß'sche Osterformel
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function getFeiertageNRW(year) {
+  const fmt = d => `${year}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const add = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+  const ostern = calcOstern(year);
+  return {
+    [`${year}-01-01`]: 'Neujahr',
+    [`${year}-01-06`]: 'Heilige Drei Könige',
+    [fmt(add(ostern, -2))]: 'Karfreitag',
+    [fmt(add(ostern, 1))]:  'Ostermontag',
+    [`${year}-05-01`]: 'Tag der Arbeit',
+    [fmt(add(ostern, 39))]: 'Christi Himmelfahrt',
+    [fmt(add(ostern, 50))]: 'Pfingstmontag',
+    [fmt(add(ostern, 60))]: 'Fronleichnam',
+    [`${year}-10-03`]: 'Tag der Deutschen Einheit',
+    [`${year}-11-01`]: 'Allerheiligen',
+    [`${year}-12-25`]: '1. Weihnachtstag',
+    [`${year}-12-26`]: '2. Weihnachtstag',
+  };
+}
+
+// Aktuelle Feiertage (reaktiv über Getter)
+function getFeiertage() { return getFeiertageNRW(state.jahr); }
+
+const MONTHS = [
+  'Januar','Februar','März','April','Mai','Juni',
+  'Juli','August','September','Oktober','November','Dezember'
+];
+const WEEKDAYS = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(mode) {
+  state.modalMode = mode;
+  const overlay = document.getElementById('modalOverlay');
+  overlay.classList.add('open');
+  if (mode === 'mitarbeiter') {
+    document.getElementById('modalTitle').textContent = '👤 Name ändern';
+    document.getElementById('modalHint').textContent = state.mitarbeiter
+      ? `Aktuell: ${state.mitarbeiter}`
+      : 'Noch kein Name gespeichert.';
+    document.getElementById('modalLabel1').textContent = 'Name des Mitarbeiters';
+    document.getElementById('modalInput1').placeholder = 'z.B. Max Mustermann';
+    document.getElementById('modalInput1').value = state.mitarbeiter;
+    document.getElementById('modalInput1').type = 'text';
+    document.getElementById('modalLabel2').style.display = 'none';
+    document.getElementById('modalInput2').style.display = 'none';
+  } else if (mode === 'jahr') {
+    document.getElementById('modalTitle').textContent = '📅 Jahr ändern';
+    document.getElementById('modalHint').textContent = `Aktuell: ${state.jahr} — Feiertage werden automatisch neu berechnet.`;
+    document.getElementById('modalLabel1').textContent = 'Jahr';
+    document.getElementById('modalInput1').placeholder = 'z.B. 2027';
+    document.getElementById('modalInput1').value = state.jahr;
+    document.getElementById('modalInput1').type = 'number';
+    document.getElementById('modalLabel2').style.display = 'none';
+    document.getElementById('modalInput2').style.display = 'none';
+  } else {
+    document.getElementById('modalTitle').textContent = '📍 Einsatzort ändern';
+    document.getElementById('modalHint').textContent = state.einsatzort
+      ? `Aktuell: ${state.einsatzort}`
+      : 'Noch kein Einsatzort gespeichert.';
+    document.getElementById('modalLabel1').textContent = 'Einsatzort / Standort';
+    document.getElementById('modalInput1').placeholder = 'z.B. Köln, Werk Nord';
+    document.getElementById('modalInput1').value = state.einsatzort;
+    document.getElementById('modalInput1').type = 'text';
+    document.getElementById('modalLabel2').style.display = 'none';
+    document.getElementById('modalInput2').style.display = 'none';
+  }
+  setTimeout(() => {
+    const inp = document.getElementById('modalInput1');
+    inp.focus();
+    inp.select();
+  }, 50);
+}
+
+function clearModalInput() {
+  document.getElementById('modalInput1').value = '';
+  document.getElementById('modalInput1').focus();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function saveModal() {
+  const v1 = document.getElementById('modalInput1').value.trim();
+  if (state.modalMode === 'mitarbeiter') {
+    state.mitarbeiter = v1;
+    store.set('zt_mitarbeiter', v1);
+    const lbl = document.getElementById('labelMitarbeiter');
+    lbl.textContent = v1 || 'Mitarbeiter';
+    document.getElementById('btnMitarbeiter').classList.toggle('filled', !!v1);
+  } else if (state.modalMode === 'jahr') {
+    const newJahr = parseInt(v1);
+    if (!newJahr || newJahr < 2020 || newJahr > 2099) {
+      showToast('⚠ Ungültiges Jahr (2020–2099)', 'warn');
+      return;
+    }
+    state.jahr = newJahr;
+    store.set('zt_jahr', newJahr);
+    document.getElementById('labelJahr').textContent = newJahr;
+    // Aktuellen Monat auf neues Jahr umstellen
+    if (state.activeMonth) {
+      const mon = state.activeMonth.split('-')[1];
+      state.activeMonth = `${newJahr}-${mon}`;
+    }
+    buildMonthNav();
+    if (state.activeMonth) renderTable(state.activeMonth);
+    showToast(`✅ Jahr geändert zu ${newJahr}`, 'success');
+  } else {
+    state.einsatzort = v1;
+    store.set('zt_einsatzort', v1);
+    const lbl = document.getElementById('labelEinsatzort');
+    lbl.textContent = v1 || 'Einsatzort';
+    document.getElementById('btnEinsatzort').classList.toggle('filled', !!v1);
+    updateDatalist();
+  }
+  closeModal();
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && document.getElementById('modalOverlay').classList.contains('open')) saveModal();
+});
+
+// ─── MONTH NAV ────────────────────────────────────────────────────────────────
+function buildMonthNav() {
+  const nav = document.getElementById('monthNav');
+  nav.innerHTML = '';
+  MONTHS.forEach((m, i) => {
+    const key = `${state.jahr}-${String(i+1).padStart(2,'0')}`;
+    const hasData = state.data[key] && Object.keys(state.data[key]).length > 0;
+    const btn = document.createElement('button');
+    btn.className = 'month-btn' + (hasData ? ' has-data' : '') + (state.activeMonth === key ? ' active' : '');
+    btn.innerHTML = `${m}<span class="dot"></span>`;
+    btn.onclick = () => selectMonth(key);
+    nav.appendChild(btn);
+  });
+}
+
+function selectMonth(key) {
+  state.activeMonth = key;
+  buildMonthNav();
+  renderTable(key);
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+function renderTable(monthKey) {
+  const [year, mon] = monthKey.split('-').map(Number);
+  const monthName = MONTHS[mon - 1];
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  const monthData = state.data[monthKey] || {};
+
+  let totalHours = 0;
+  let arbeitstage = 0;
+  let urlaubstage = 0;
+  let krankheitstage = 0;
+
+  const container = document.getElementById('tableContainer');
+  container.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+
+  // Head bar
+  const head = document.createElement('div');
+  head.className = 'table-head';
+  head.innerHTML = `
+    <div>
+      <div class="table-head-title">${monthName} ${state.jahr}</div>
+      <div style="font-size:.75rem;color:var(--text2);margin-top:3px;">
+        ${state.mitarbeiter ? '👤 ' + state.mitarbeiter : ''} 
+        ${state.einsatzort ? '&nbsp;📍 ' + state.einsatzort : ''}
+      </div>
+    </div>
+    <div class="table-head-meta">
+      <button class="fill-all-btn" onclick="fillAllEinsatzort('${monthKey}')">📍 Alle Arbeitstage befüllen</button>
+      <span><span class="dot-legend" style="background:var(--holiday);opacity:.6"></span>Feiertag NRW</span>
+      <span><span class="dot-legend" style="background:#333;border:1px solid var(--border)"></span>Wochenende</span>
+    </div>
+  `;
+
+  const table = document.createElement('table');
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Datum</th>
+        <th>Tag</th>
+        <th>Beginn</th>
+        <th>Ende</th>
+        <th>Pause (Min)</th>
+        <th>Ist-Zeit</th>
+        <th>Einsatzort &amp; Aufgabe</th>
+        <th>Urlaub</th>
+        <th>Krank</th>
+        <th>Notiz</th>
+      </tr>
+    </thead>
+    <tbody id="tbody-${monthKey}"></tbody>
+  `;
+
+  wrap.appendChild(head);
+  wrap.appendChild(table);
+
+  // Summary bar placeholder
+  const summBar = document.createElement('div');
+  summBar.className = 'summary-bar';
+  summBar.id = `summary-${monthKey}`;
+  wrap.appendChild(summBar);
+
+  container.appendChild(wrap);
+
+  const tbody = document.getElementById(`tbody-${monthKey}`);
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, mon - 1, d);
+    const dow = date.getDay(); // 0=So 6=Sa
+    const dateStr = `${year}-${String(mon).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isWeekend = dow === 0 || dow === 6;
+    const holidayName = getFeiertage()[dateStr];
+    const rowData = monthData[dateStr] || {};
+
+    const tr = document.createElement('tr');
+    if (isWeekend) tr.classList.add('weekend');
+    if (holidayName) tr.classList.add('holiday');
+
+    const dayLabel = `${String(d).padStart(2,'0')}.${String(mon).padStart(2,'0')}.`;
+    const wdLabel = WEEKDAYS[dow];
+
+    tr.innerHTML = `
+      <td data-label="Datum">${dayLabel}${holidayName ? `<br><span class="holiday-label">⭐ ${holidayName}</span>` : ''}</td>
+      <td data-label="Tag" style="font-weight:600;color:${isWeekend?'var(--text3)':'var(--text2)'}">${wdLabel}</td>
+      <td data-label="Beginn"><input class="time-input${rowData.start?' filled':''}" type="time" data-field="start" data-date="${dateStr}" value="${rowData.start||(!isWeekend&&!holidayName?'07:00':'')}"></td>
+      <td data-label="Ende"><input class="time-input${rowData.end?' filled':''}" type="time" data-field="end" data-date="${dateStr}" value="${rowData.end||''}"></td>
+      <td data-label="Pause"><input class="time-input${rowData.pause?' filled':''}" type="number" data-field="pause" data-date="${dateStr}" value="${rowData.pause||''}" min="0" max="120" step="5" placeholder="30" style="width:70px;"></td>
+      <td data-label="Ist-Zeit"><span class="hours-display${!rowData.start||!rowData.end?' zero':''}" id="ist-${dateStr}">${calcHours(rowData.start, rowData.end, rowData.pause)}</span></td>
+      <td class="ez-cell" data-label="Einsatzort" id="ez-${dateStr}" style="padding:4px 6px;min-width:260px;">
+        ${buildEzCell(dateStr, rowData.einsatzorte||[], monthKey)}
+      </td>
+      <td data-label="Urlaub" style="text-align:center"><input type="checkbox" data-field="urlaub" data-date="${dateStr}" ${rowData.urlaub?'checked':''} style="accent-color:var(--accent2);width:15px;height:15px;cursor:pointer;"></td>
+      <td data-label="Krank" style="text-align:center"><input type="checkbox" data-field="krank" data-date="${dateStr}" ${rowData.krank?'checked':''} style="accent-color:var(--warn);width:15px;height:15px;cursor:pointer;"></td>
+      <td data-label="Notiz"><input type="text" data-field="notiz" data-date="${dateStr}" value="${rowData.notiz||''}" placeholder="–" style="background:transparent;border:none;color:var(--text2);font-size:.78rem;width:110px;outline:none;font-family:var(--sans);"></td>
+    `;
+    tbody.appendChild(tr);
+
+    if (!holidayName) {
+      const h = parseFloat(calcHoursRaw(rowData.start, rowData.end, rowData.pause));
+      if (h > 0) { totalHours += h; arbeitstage++; }
+      if (rowData.urlaub) urlaubstage++;
+      if (rowData.krank) krankheitstage++;
+    }
+  }
+
+  updateSummary(monthKey);
+
+  // Events
+  table.querySelectorAll('input[data-field]').forEach(inp => {
+    inp.addEventListener('change', e => handleInput(e, monthKey));
+    inp.addEventListener('input', e => handleInput(e, monthKey));
+  });
+}
+
+function handleInput(e, monthKey) {
+  const { field, date } = e.target.dataset;
+  if (!state.data[monthKey]) state.data[monthKey] = {};
+  if (!state.data[monthKey][date]) state.data[monthKey][date] = {};
+
+  if (e.target.type === 'checkbox') {
+    state.data[monthKey][date][field] = e.target.checked;
+  } else {
+    const val = e.target.value;
+    state.data[monthKey][date][field] = val;
+    e.target.classList.toggle('filled', !!val);
+  }
+
+  // recalc row
+  const rowData = state.data[monthKey][date];
+  const istEl = document.getElementById(`ist-${date}`);
+  if (istEl) {
+    const h = calcHours(rowData.start, rowData.end, rowData.pause);
+    istEl.textContent = h;
+    istEl.className = 'hours-display' + (h === '–' || h === '0:00' ? ' zero' : '');
+  }
+
+  store.set('zt_data', JSON.stringify(state.data));
+  updateDatalist();
+  updateSummary(monthKey);
+  buildMonthNav(); // refresh dots
+}
+
+function calcHoursRaw(start, end, pause) {
+  if (!start || !end) return 0;
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let mins = (eh * 60 + em) - (sh * 60 + sm);
+  mins -= parseInt(pause) || 0;
+  if (mins <= 0) return 0;
+  return mins / 60;
+}
+
+function calcHours(start, end, pause) {
+  const h = calcHoursRaw(start, end, pause);
+  if (h === 0 && (!start || !end)) return '–';
+  const hh = Math.floor(h);
+  const mm = Math.round((h - hh) * 60);
+  return `${hh}:${String(mm).padStart(2,'0')}`;
+}
+
+function updateSummary(monthKey) {
+  const [year, mon] = monthKey.split('-').map(Number);
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  const monthData = state.data[monthKey] || {};
+
+  let totalMins = 0, arbeitstage = 0, urlaubstage = 0, krankheitstage = 0, workdays = 0;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, mon - 1, d);
+    const dow = date.getDay();
+    const isWeekend = dow === 0 || dow === 6;
+    const dateStr = `${year}-${String(mon).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const holidayName = getFeiertage()[dateStr];
+    if (!isWeekend && !holidayName) workdays++;
+    const rd = monthData[dateStr] || {};
+    if (!holidayName) {
+      const h = calcHoursRaw(rd.start, rd.end, rd.pause);
+      if (h > 0) { totalMins += h * 60; arbeitstage++; }
+      if (rd.urlaub) urlaubstage++;
+      if (rd.krank) krankheitstage++;
+    }
+  }
+
+  const totalH = Math.floor(totalMins / 60);
+  const totalM = Math.round(totalMins % 60);
+  const avgH = arbeitstage > 0 ? (totalMins / 60 / arbeitstage).toFixed(1) : '–';
+
+  const bar = document.getElementById(`summary-${monthKey}`);
+  if (!bar) return;
+  bar.innerHTML = `
+    <div class="summary-item">
+      <div class="summary-label">Arbeitsstunden</div>
+      <div class="summary-value accent">${totalH}:${String(totalM).padStart(2,'0')} h</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">Arbeitstage</div>
+      <div class="summary-value">${arbeitstage} / ${workdays}</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">Ø Stunden/Tag</div>
+      <div class="summary-value">${avgH}</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">Urlaubstage</div>
+      <div class="summary-value" style="color:var(--accent2)">${urlaubstage}</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">Krankheitstage</div>
+      <div class="summary-value${krankheitstage>0?' warn':''}">${krankheitstage}</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">Feiertage NRW</div>
+      <div class="summary-value" style="color:var(--holiday)">${countHolidays(year, mon)}</div>
+    </div>
+  `;
+}
+
+function countHolidays(year, mon) {
+  let c = 0;
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(mon).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(year, mon - 1, d).getDay();
+    if (getFeiertage()[dateStr] && dow !== 0 && dow !== 6) c++;
+  }
+  return c;
+}
+
+// ─── EZ MULTI-ENTRY ──────────────────────────────────────────────────────────
+const AUFGABEN = ['Neubezug','Feine','Reparatur'];
+const AB_CLASS = { Neubezug:'ab-neu', Feine:'ab-fein', Reparatur:'ab-rep' };
+
+function buildEzCell(dateStr, einsatzorte, monthKey) {
+  // einsatzorte = [{ort:'', aufgabe:''}]
+  const list = (einsatzorte && einsatzorte.length) ? einsatzorte : [{ ort: '', aufgabe: '' }];
+  let html = '';
+  list.forEach((entry, idx) => {
+    const abBtns = AUFGABEN.map(a => {
+      const active = entry.aufgabe === a ? ` ${AB_CLASS[a]}` : '';
+      return `<button class="ez-ab-btn${active}" data-aufgabe="${a}" data-idx="${idx}" data-date="${dateStr}" onclick="ezToggleAufgabe(this,'${monthKey}')">${a}</button>`;
+    }).join('');
+    html += `<div class="ez-entry" data-idx="${idx}">
+      <input list="einsatzort-list" class="ez-ort-input${entry.ort?' filled':''}" type="text"
+        data-idx="${idx}" data-date="${dateStr}"
+        value="${entry.ort||''}" placeholder="${state.einsatzort||'Einsatzort'}"
+        oninput="ezUpdateOrt(this,'${monthKey}')" onchange="ezUpdateOrt(this,'${monthKey}')">
+      <div class="ez-aufgabe-group">${abBtns}</div>
+      <button class="ez-remove-btn" data-idx="${idx}" data-date="${dateStr}" onclick="ezRemoveEntry(this,'${monthKey}')" title="Entfernen">✕</button>
+    </div>`;
+  });
+  html += `<button class="ez-add-btn" data-date="${dateStr}" onclick="ezAddEntry(this,'${monthKey}')">+ Einsatzort hinzufügen</button>`;
+  return html;
+}
+
+function ezGetList(monthKey, dateStr) {
+  if (!state.data[monthKey]) state.data[monthKey] = {};
+  if (!state.data[monthKey][dateStr]) state.data[monthKey][dateStr] = {};
+  if (!Array.isArray(state.data[monthKey][dateStr].einsatzorte)) {
+    // migrate old single einsatzort if present
+    const old = state.data[monthKey][dateStr].einsatzort || '';
+    state.data[monthKey][dateStr].einsatzorte = [{ ort: old, aufgabe: state.data[monthKey][dateStr].aufgabe||'' }];
+    delete state.data[monthKey][dateStr].einsatzort;
+    delete state.data[monthKey][dateStr].aufgabe;
+  }
+  return state.data[monthKey][dateStr].einsatzorte;
+}
+
+function ezRefreshCell(dateStr, monthKey) {
+  const cell = document.getElementById(`ez-${dateStr}`);
+  if (!cell) return;
+  const list = ezGetList(monthKey, dateStr);
+  cell.innerHTML = buildEzCell(dateStr, list, monthKey);
+  updateDatalist();
+  store.set('zt_data', JSON.stringify(state.data));
+  buildMonthNav();
+}
+
+function ezUpdateOrt(inp, monthKey) {
+  const dateStr = inp.dataset.date;
+  const idx = parseInt(inp.dataset.idx);
+  const list = ezGetList(monthKey, dateStr);
+  if (!list[idx]) list[idx] = { ort:'', aufgabe:'' };
+  list[idx].ort = inp.value;
+  inp.classList.toggle('filled', !!inp.value);
+  updateDatalist();
+  store.set('zt_data', JSON.stringify(state.data));
+  buildMonthNav();
+}
+
+function ezToggleAufgabe(btn, monthKey) {
+  const dateStr = btn.dataset.date;
+  const idx = parseInt(btn.dataset.idx);
+  const aufgabe = btn.dataset.aufgabe;
+  const list = ezGetList(monthKey, dateStr);
+  if (!list[idx]) list[idx] = { ort:'', aufgabe:'' };
+  list[idx].aufgabe = (list[idx].aufgabe === aufgabe) ? '' : aufgabe;
+  ezRefreshCell(dateStr, monthKey);
+}
+
+function ezAddEntry(btn, monthKey) {
+  const dateStr = btn.dataset.date;
+  const list = ezGetList(monthKey, dateStr);
+  list.push({ ort: '', aufgabe: '' });
+  ezRefreshCell(dateStr, monthKey);
+}
+
+function ezRemoveEntry(btn, monthKey) {
+  const dateStr = btn.dataset.date;
+  const idx = parseInt(btn.dataset.idx);
+  const list = ezGetList(monthKey, dateStr);
+  if (list.length <= 1) { list[0] = { ort:'', aufgabe:'' }; }
+  else { list.splice(idx, 1); }
+  ezRefreshCell(dateStr, monthKey);
+}
+
+// ─── EINSATZORT DATALIST ──────────────────────────────────────────────────────
+function updateDatalist() {
+  const dl = document.getElementById('einsatzort-list');
+  const allValues = new Set();
+  if (state.einsatzort) allValues.add(state.einsatzort);
+  // collect all previously used values
+  Object.values(state.data).forEach(month => {
+    Object.values(month).forEach(day => {
+      if (Array.isArray(day.einsatzorte)) {
+        day.einsatzorte.forEach(e => { if (e.ort) allValues.add(e.ort); });
+      }
+    });
+  });
+  dl.innerHTML = [...allValues].map(v => `<option value="${v}">`).join('');
+}
+
+function fillAllEinsatzort(monthKey) {
+  const ort = state.einsatzort;
+  if (!ort) {
+    alert('Bitte zuerst einen Standard-Einsatzort im Header eintragen (📍 Einsatzort Button).');
+    return;
+  }
+  const [year, mon] = monthKey.split('-').map(Number);
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  if (!state.data[monthKey]) state.data[monthKey] = {};
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, mon - 1, d);
+    const dow = date.getDay();
+    const isWeekend = dow === 0 || dow === 6;
+    const dateStr = `${year}-${String(mon).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const holidayName = getFeiertage()[dateStr];
+    if (!holidayName) {
+      if (!state.data[monthKey][dateStr]) state.data[monthKey][dateStr] = {};
+      const ezList = state.data[monthKey][dateStr].einsatzorte;
+      // only fill if completely empty (no ort entered yet)
+      const isEmpty = !ezList || ezList.length === 0 || (ezList.length === 1 && !ezList[0].ort);
+      if (isEmpty) {
+        state.data[monthKey][dateStr].einsatzorte = [{ ort, aufgabe: '' }];
+        const cell = document.getElementById(`ez-${dateStr}`);
+        if (cell) cell.innerHTML = buildEzCell(dateStr, state.data[monthKey][dateStr].einsatzorte, monthKey);
+      }
+    }
+  }
+  store.set('zt_data', JSON.stringify(state.data));
+  buildMonthNav();
+}
+
+// ─── SUPABASE CONFIG ──────────────────────────────────────────────────────────
+const SB_URL = 'https://gwktrgfsorinlsfeumqq.supabase.co';
+const SB_KEY = 'sb_publishable_tSX5F5e7MMvRwsPoR2eZCQ_LGP-Jgwm';
+
+async function sbInsert(table, data) {
+  const res = await fetch(`${SB_URL}/rest/v1/${table}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SB_KEY,
+      'Authorization': `Bearer ${SB_KEY}`,
+      'Prefer': 'return=representation'
+    },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  return res.json();
+}
+
+async function sbUpdateStatus(id, status) {
+  const res = await fetch(`${SB_URL}/rest/v1/zeiterfassungen?id=eq.${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SB_KEY,
+      'Authorization': `Bearer ${SB_KEY}`
+    },
+    body: JSON.stringify({ status })
+  });
+  return res.ok;
+}
+
+async function sbFetchAll() {
+  const res = await fetch(`${SB_URL}/rest/v1/zeiterfassungen?order=eingereicht_am.desc`, {
+    headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+  });
+  return res.json();
+}
+
+
+const WA_NUMBER = '4915730866363'; // +49 157 30866363
+
+function openWhatsappModal() {
+  const sel = document.getElementById('waMonthSelect');
+  sel.innerHTML = '';
+  MONTHS.forEach((m, i) => {
+    const key = `${state.jahr}-${String(i+1).padStart(2,'0')}`;
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = `${m} ${state.jahr}`;
+    if (key === state.activeMonth) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  document.getElementById('waNote').value = '';
+  document.getElementById('whatsappOverlay').classList.add('open');
+}
+
+function closeWhatsappModal() {
+  document.getElementById('whatsappOverlay').classList.remove('open');
+}
+
+function buildReportText(monthKey) {
+  const [year, mon] = monthKey.split('-').map(Number);
+  const monthName   = MONTHS[mon - 1];
+  const monthData   = state.data[monthKey] || {};
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  const mitarbeiter = state.mitarbeiter || '(kein Name)';
+  const einsatzort  = state.einsatzort  || '–';
+
+  let totalMins = 0, arbeitstage = 0;
+  let lines = [];
+
+  lines.push(`⏱ *Zeiterfassung ${monthName} ${state.jahr}*`);
+  lines.push(`👤 ${mitarbeiter}`);
+  lines.push(`📍 ${einsatzort}`);
+  lines.push(`${'─'.repeat(32)}`);
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date    = new Date(year, mon - 1, d);
+    const dow     = date.getDay();
+    const isWE    = dow === 0 || dow === 6;
+    const dateStr = `${year}-${String(mon).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const holiday = getFeiertage()[dateStr];
+    const rd      = monthData[dateStr] || {};
+    const dayLabel= `${String(d).padStart(2,'0')}.${String(mon).padStart(2,'0')}.`;
+    const wdLabel = WEEKDAYS[dow];
+
+    if (isWE) continue; // skip weekends to keep message short
+    if (holiday) { lines.push(`${dayLabel} ${wdLabel} 🎉 ${holiday}`); continue; }
+
+    const start = rd.start || '07:00';
+    const end   = rd.end   || '–';
+    const ist   = calcHours(rd.start, rd.end, rd.pause);
+    const pause = rd.pause ? ` P:${rd.pause}m` : '';
+    const flags = `${rd.urlaub?' 🏖':''  }${rd.krank?' 🤒':''}`;
+    const notiz = rd.notiz ? ` 📝${rd.notiz}` : '';
+
+    let ezParts = [];
+    if (Array.isArray(rd.einsatzorte)) {
+      rd.einsatzorte.filter(e => e.ort||e.aufgabe).forEach(e => {
+        const aufgabeIcon = e.aufgabe==='Neubezug'?'🪑':e.aufgabe==='Feine'?'✨':e.aufgabe==='Reparatur'?'🔧':'';
+        ezParts.push(`${e.ort||'–'}${aufgabeIcon?' '+aufgabeIcon+e.aufgabe:''}`);
+      });
+    }
+    const ezStr = ezParts.length ? ` | ${ezParts.join(', ')}` : '';
+
+    const h = calcHoursRaw(rd.start, rd.end, rd.pause);
+    if (h > 0) { totalMins += h * 60; arbeitstage++; }
+
+    lines.push(`${dayLabel} ${wdLabel} ${start}–${end}${pause} ⏳${ist}${ezStr}${flags}${notiz}`);
+  }
+
+  lines.push(`${'─'.repeat(32)}`);
+  const totalH = Math.floor(totalMins / 60);
+  const totalM = Math.round(totalMins % 60);
+  lines.push(`✅ *Gesamt: ${totalH}:${String(totalM).padStart(2,'0')} h | ${arbeitstage} Arbeitstage*`);
+  return lines.join('\n');
+}
+
+function doWhatsapp() {
+  const monthKey = document.getElementById('waMonthSelect').value;
+  const note     = document.getElementById('waNote').value.trim();
+  let text = buildReportText(monthKey);
+  if (note) text += `\n\n💬 ${note}`;
+  const encoded = encodeURIComponent(text);
+  // wa.me works on mobile and desktop (WhatsApp Web)
+  window.open(`https://wa.me/${WA_NUMBER}?text=${encoded}`, '_blank');
+  closeWhatsappModal();
+}
+
+document.getElementById('whatsappOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeWhatsappModal();
+});
+
+// ─── TOAST NOTIFICATION ───────────────────────────────────────────────────────
+function showToast(msg, type = 'success') {
+  let toast = document.getElementById('zt-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'zt-toast';
+    toast.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:8px;font-family:var(--mono);font-size:.82rem;font-weight:600;z-index:9999;transition:opacity .4s;box-shadow:0 4px 20px #0006;`;
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.background = type === 'success' ? '#1a3a2a' : '#3a1a1a';
+  toast.style.color       = type === 'success' ? '#38d9a9' : '#ff9966';
+  toast.style.border      = `1px solid ${type === 'success' ? '#38d9a9' : '#ff6b6b'}`;
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+}
+
+// ─── SUBMIT / EINREICHEN ──────────────────────────────────────────────────────
+const SUBMIT_EMAIL = 'kontakt@elektroauranitis.de';
+
+function openSubmitModal() {
+  const sel = document.getElementById('submitMonthSelect');
+  sel.innerHTML = '';
+  MONTHS.forEach((m, i) => {
+    const key = `${state.jahr}-${String(i+1).padStart(2,'0')}`;
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = `${m} ${state.jahr}`;
+    if (key === state.activeMonth) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  document.getElementById('submitNote').value = '';
+  document.getElementById('submitOverlay').classList.add('open');
+}
+
+function closeSubmitModal() {
+  document.getElementById('submitOverlay').classList.remove('open');
+}
+
+async function doSubmit() {
+  const monthKey    = document.getElementById('submitMonthSelect').value;
+  const note        = document.getElementById('submitNote').value.trim();
+  const [year, mon] = monthKey.split('-').map(Number);
+  const monthName   = MONTHS[mon - 1];
+  const monthData   = state.data[monthKey] || {};
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  const mitarbeiter = state.mitarbeiter || '(kein Name)';
+  const einsatzort  = state.einsatzort  || '';
+
+  let totalMins = 0, arbeitstage = 0, body = '';
+  body += `Zeiterfassung ${monthName} ${state.jahr}\n`;
+  body += `Mitarbeiter: ${mitarbeiter}\n`;
+  body += `Standard-Einsatzort: ${einsatzort}\n`;
+  body += `${'─'.repeat(60)}\n\n`;
+  body += `Datum      Tag  Beginn  Ende   Pause  Ist-Zeit  Einsatzort / Aufgabe\n`;
+  body += `${'─'.repeat(78)}\n`;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date    = new Date(year, mon - 1, d);
+    const dow     = date.getDay();
+    const isWE    = dow === 0 || dow === 6;
+    const dateStr = `${year}-${String(mon).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const holiday = getFeiertage()[dateStr];
+    const rd      = monthData[dateStr] || {};
+    const dayLabel= `${String(d).padStart(2,'0')}.${String(mon).padStart(2,'0')}.`;
+    const wdLabel = WEEKDAYS[dow];
+    if (isWE) { body += `${dayLabel}  ${wdLabel}   —\n`; continue; }
+    if (holiday) { body += `${dayLabel}  ${wdLabel}   Feiertag: ${holiday}\n`; continue; }
+    const start = rd.start||'07:00', end = rd.end||'–', pause = rd.pause?`${rd.pause}min`:'–';
+    const ist = calcHours(rd.start, rd.end, rd.pause);
+    const flags = `${rd.urlaub?' [Urlaub]':''}${rd.krank?' [Krank]':''}`;
+    const notizTxt = rd.notiz ? ` | ${rd.notiz}` : '';
+    let ezText = '';
+    if (Array.isArray(rd.einsatzorte) && rd.einsatzorte.length) {
+      ezText = rd.einsatzorte.filter(e=>e.ort||e.aufgabe).map(e=>`${e.ort||'–'}${e.aufgabe?' ('+e.aufgabe+')':''}`).join(' | ');
+    }
+    const h = calcHoursRaw(rd.start, rd.end, rd.pause);
+    if (h > 0) { totalMins += h * 60; arbeitstage++; }
+    body += `${dayLabel}  ${wdLabel}   ${start}   ${end}   ${String(pause).padEnd(6)}  ${ist.padEnd(8)}  ${ezText}${flags}${notizTxt}\n`;
+  }
+
+  body += `${'─'.repeat(78)}\n\n`;
+  const totalH = Math.floor(totalMins/60), totalM = Math.round(totalMins%60);
+  body += `Gesamt: ${totalH}:${String(totalM).padStart(2,'0')} h | ${arbeitstage} Arbeitstage\n`;
+  if (note) body += `\nNachricht: ${note}\n`;
+  body += `\n– Gesendet über Zeiterfassung-App\n`;
+
+  // ── Save to Supabase ──
+  const saveBtn = document.querySelector('#submitOverlay .btn[style*="accent2"]');
+  if (saveBtn) { saveBtn.textContent = '⏳ Speichern…'; saveBtn.disabled = true; }
+
+  try {
+    await sbInsert('zeiterfassungen', {
+      mitarbeiter,
+      monat: monthKey,
+      monat_name: `${monthName} ${state.jahr}`,
+      einsatzort,
+      daten: monthData,
+      stunden_gesamt: parseFloat((totalMins/60).toFixed(2)),
+      arbeitstage,
+      notiz: note || null,
+      status: 'eingereicht'
+    });
+    showToast('✅ Erfolgreich in Datenbank gespeichert!', 'success');
+  } catch(e) {
+    showToast('⚠ Datenbank-Fehler – E-Mail wird trotzdem geöffnet', 'warn');
+  }
+
+  if (saveBtn) { saveBtn.textContent = '📧 E-Mail öffnen'; saveBtn.disabled = false; }
+
+  // ── Also send email ──
+  const subject = encodeURIComponent(`Zeiterfassung ${monthName} ${state.jahr} – ${mitarbeiter}`);
+  const bodyEnc = encodeURIComponent(body);
+  window.location.href = `mailto:${SUBMIT_EMAIL}?subject=${subject}&body=${bodyEnc}`;
+  closeSubmitModal();
+}
+
+document.getElementById('submitOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeSubmitModal();
+});
+
+
+function openResetConfirm() {
+  document.getElementById('resetOnlyMonth').checked = false;
+  document.getElementById('resetOverlay').classList.add('open');
+}
+function closeResetConfirm() {
+  document.getElementById('resetOverlay').classList.remove('open');
+}
+function doReset() {
+  const onlyMonth = document.getElementById('resetOnlyMonth').checked;
+  if (onlyMonth && state.activeMonth) {
+    delete state.data[state.activeMonth];
+    store.set('zt_data', JSON.stringify(state.data));
+  } else {
+    // full reset
+    state.data = {};
+    state.mitarbeiter = '';
+    state.einsatzort = '';
+    store.remove('zt_data');
+    store.remove('zt_mitarbeiter');
+    store.remove('zt_einsatzort');
+    document.getElementById('labelMitarbeiter').textContent = 'Mitarbeiter';
+    document.getElementById('labelEinsatzort').textContent = 'Einsatzort';
+    document.getElementById('btnMitarbeiter').classList.remove('filled');
+    document.getElementById('btnEinsatzort').classList.remove('filled');
+  }
+  closeResetConfirm();
+  buildMonthNav();
+  if (state.activeMonth) {
+    renderTable(state.activeMonth);
+  } else {
+    document.getElementById('tableContainer').innerHTML = `<div class="empty-state"><big>📅</big>Monat auswählen um die Zeiterfassung zu beginnen</div>`;
+  }
+  updateDatalist();
+}
+document.getElementById('resetOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeResetConfirm();
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  try {
+    if (state.mitarbeiter) {
+      document.getElementById('labelMitarbeiter').textContent = state.mitarbeiter;
+      document.getElementById('btnMitarbeiter').classList.add('filled');
+    }
+    if (state.einsatzort) {
+      document.getElementById('labelEinsatzort').textContent = state.einsatzort;
+      document.getElementById('btnEinsatzort').classList.add('filled');
+    }
+    updateDatalist();
+    // Jahr-Badge aktualisieren
+    document.getElementById('labelJahr').textContent = state.jahr;
+    // auto-select current month
+    const now = new Date();
+    let monthNum = now.getFullYear() === state.jahr ? now.getMonth() + 1 : 1;
+    if (monthNum < 1 || monthNum > 12) monthNum = 1;
+    const curKey = `${state.jahr}-${String(monthNum).padStart(2,'0')}`;
+    state.activeMonth = curKey;
+    buildMonthNav();
+    renderTable(curKey);
+  } catch(e) {
+    console.error('Init Fehler:', e);
+    document.getElementById('tableContainer').innerHTML =
+      `<div style="padding:30px;color:#ff6b6b;font-family:monospace;font-size:.85rem;">
+        Fehler beim Laden: ${e.message}<br><br>
+        <button onclick="location.reload()" style="background:#4f8ef7;border:none;border-radius:6px;padding:8px 16px;color:#fff;cursor:pointer;font-size:.85rem;">🔄 Neu laden</button>
+      </div>`;
+  }
+}
+
+init();
+
+// ─── PWA SERVICE WORKER ───────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ─── PWA INSTALL ─────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+const installBtn = document.getElementById('installBtn');
+
+function openInstallModal() {
+  // Android: Zeige nativen Prompt-Button wenn verfügbar
+  const androidBtn      = document.getElementById('installBtnAndroid');
+  const androidFallback = document.getElementById('installAndroidFallback');
+  if (deferredPrompt) {
+    androidBtn.style.display      = 'block';
+    androidFallback.style.display = 'none';
+  } else {
+    androidBtn.style.display      = 'none';
+    androidFallback.style.display = 'block';
+  }
+  document.getElementById('installOverlay').classList.add('open');
+}
+
+function closeInstallModal() {
+  document.getElementById('installOverlay').classList.remove('open');
+}
+
+document.getElementById('installOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeInstallModal();
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === 'accepted') {
+      showToast('✅ App wird installiert!', 'success');
+      closeInstallModal();
+      dismissInstallBanner();
+    }
+    deferredPrompt = null;
+    document.getElementById('installBtnAndroid').style.display = 'none';
+    document.getElementById('installAndroidFallback').style.display = 'block';
+  });
+}
+
+// Banner-Logik
+function showInstallBanner() {
+  const dismissed = localStorage.getItem('zt_install_dismissed');
+  if (dismissed) return;
+  const banner = document.getElementById('installBanner');
+  banner.style.display = 'block';
+}
+
+function dismissInstallBanner() {
+  document.getElementById('installBanner').style.display = 'none';
+  localStorage.setItem('zt_install_dismissed', '1');
+}
+
+function handleInstallBannerClick() {
+  dismissInstallBanner();
+  openInstallModal();
+}
+
+// Erkennung: läuft bereits als installierte App?
+const isInstalled = window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Desktop-Button zeigen
+  if (installBtn) installBtn.style.display = 'flex';
+  // Mobile Bottom-Bar Button zeigen
+  const mib = document.getElementById('installBtnMobile');
+  if (mib) mib.style.display = 'flex';
+  // Banner nach 3s zeigen (nicht wenn schon installiert)
+  if (!isInstalled) setTimeout(showInstallBanner, 3000);
+});
+
+window.addEventListener('appinstalled', () => {
+  if (installBtn) installBtn.style.display = 'none';
+  const mib = document.getElementById('installBtnMobile');
+  if (mib) mib.style.display = 'none';
+  deferredPrompt = null;
+  dismissInstallBanner();
+  showToast('🎉 App erfolgreich installiert!', 'success');
+});
+
+// iOS: Install-Button immer zeigen (kein beforeinstallprompt auf iOS)
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (isIOS && !isInstalled) {
+  const mib = document.getElementById('installBtnMobile');
+  if (mib) mib.style.display = 'flex';
+  if (installBtn) installBtn.style.display = 'flex';
+  // Banner nach 3s
+  setTimeout(showInstallBanner, 3000);
+}
+</script>
+</body>
+</html>
